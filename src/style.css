@@ -102,6 +102,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .desc { color: var(--muted); }
 
 /* interactive demos */
+.demo-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.model-badge { display: inline-flex; padding: 3px 10px; border: 1px solid transparent; border-radius: 999px; background: var(--hl-bg); color: var(--hl-text); font-size: 13px; line-height: 1.65; }
 .demo-shot { width: 100%; height: auto; border-bottom: 1px solid var(--line); }
 .demo-details h4 { margin: 0 0 6px; font-size: .9375rem; }
 .demo-details ul { padding-inline-start: 1.2em; list-style: disc; color: var(--muted); font-size: .9375rem; }

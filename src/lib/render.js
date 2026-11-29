@@ -170,7 +170,7 @@ function demoCard(p, t) {
   return `<article class="card card-demo reveal" id="work-${esc(p.id)}">
   <img class="demo-shot" src="${esc(p.image)}" width="1280" height="800" alt="${esc(text.imageAlt)}" loading="lazy" decoding="async">
   <div class="card-body">
-    <h3>${esc(text.name)}</h3>
+    <div class="demo-title"><h3>${esc(text.name)}</h3>${p.model ? `<span class="model-badge">${esc(p.model)}</span>` : ''}</div>
     <p class="desc">${esc(text.desc)}</p>
     <div class="demo-details">
       <h4>${esc(d.details)}</h4>
