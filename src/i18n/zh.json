@@ -8,16 +8,20 @@
   },
   "nav": {
     "skip": "跳到主要内容",
+    "menuLabel": "页面导航",
+    "writing": "写作",
+    "vibeCoding": "Vibe Coding",
+    "websites": "网站",
+    "skills": "Skills",
+    "engineering": "工程与工具",
     "otherLang": "English",
-    "otherLangLabel": "切换到英文版",
-    "theme": "切换深浅色",
-    "themeToLight": "切换到浅色",
-    "themeToDark": "切换到深色"
+    "otherLangLabel": "切换到英文版"
   },
   "hero": {
     "name": "Aden Xie",
     "intro": "经济学专业在读学生，爱好做点小项目。",
     "avatarAlt": "Aden Xie 的头像",
+    "explore": "浏览作品",
     "github": "GitHub",
     "blog": "博客",
     "email": "邮箱"
@@ -53,6 +57,10 @@
       "desc": "博客最新文章。",
       "more": "去博客看全部文章"
     },
+    "engineering": {
+      "title": "工程与工具",
+      "desc": "桌面工具、系统模块与智能体插件。"
+    },
     "activity": {
       "title": "最近在做",
       "desc": "GitHub 公开仓库的最近提交，已去掉机器人和纯数据更新。"
@@ -72,7 +80,15 @@
     "viewFull": "查看完整海报",
     "posterAlt": "用一张炸鱼薯条和生蚝的照片生成的示例海报",
     "package": "npm 包",
-    "download": "下载"
+    "download": "下载",
+    "moreDetails": "详情",
+    "lessDetails": "收起",
+    "installDetails": "安装与详情",
+    "downloadDetails": "详情与下载"
+  },
+  "skills": {
+    "specimenLabel": "84 套设计系统规范",
+    "specimenSub": "DESIGN.md 索引与视觉令牌"
   },
   "live": {
     "updated": "更新于 {date}",
@@ -87,7 +103,11 @@
     "preview": "预览",
     "copyPrompt": "复制提示词",
     "promptPending": "提示词待补充",
-    "copyFailed": "复制失败，请重试"
+    "copyFailed": "复制失败，请重试",
+    "openFull": "新标签全屏打开",
+    "close": "关闭",
+    "loading": "正在载入互动场景...",
+    "modalTitle": "互动预览"
   },
   "projects": {
     "jobs": {

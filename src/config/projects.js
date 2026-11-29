@@ -19,12 +19,12 @@ export const site = {
 };
 
 export const categories = [
+  { id: 'vibeCoding', layout: 'demo' },
   { id: 'websites', layout: 'website' },
+  { id: 'skills', layout: 'skill' },
   { id: 'desktopTools', layout: 'tool' },
   { id: 'rootModules', layout: 'tool' },
-  { id: 'skills', layout: 'skill' },
   { id: 'harnessPlugins', layout: 'plugin' },
-  { id: 'vibeCoding', layout: 'demo' },
 ];
 
 export const projects = [
@@ -148,6 +148,7 @@ export const projects = [
   },
   {
     id: 'longyinGarden',
+    featured: true,
     model: 'Claude Fable 5.2',
     category: 'vibeCoding',
     url: '/demos/longyin-garden.html',
