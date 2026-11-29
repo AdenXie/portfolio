@@ -62,3 +62,7 @@ export const pocketPlanetPrompt = `【12. 3D 微缩小星球】
 限制：只做一颗星球，不做别的星球和宇宙飞船`;
 
 export const longyinGardenPrompt = `使用 Three.js 构建一个细节丰富的体素风日式庭园空岛，包含一座宝塔、微型村民、一条飞行中的巨龙，以及可交互的细节。`;
+
+export const mapleKoiPondPrompt = `黄金时段的 Three.js 日式锦鲤池：9 条锦鲤、粉色荷花、一座红桥、一盏石灯笼，以及向水面飘落树叶的枫树；实现 12 秒无缝循环。`;
+
+export const shiokazeRamunePrompt = `一个日本小镇里一间置于石质底座上的小型体素风格弹珠汽水店`;

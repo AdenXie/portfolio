@@ -8,7 +8,7 @@
 //   tool    — download and Source buttons, requirements note (no image)
 //   demo    — screenshot, interactive preview, and an optional prompt to copy
 
-import { atollJellyPrompt, bottledSeaPrompt, rainyNightStorePrompt, pocketPlanetPrompt, longyinGardenPrompt } from './prompts.js';
+import { atollJellyPrompt, bottledSeaPrompt, rainyNightStorePrompt, pocketPlanetPrompt, longyinGardenPrompt, mapleKoiPondPrompt, shiokazeRamunePrompt } from './prompts.js';
 
 export const site = {
   url: 'https://adenxie.com.cn',
@@ -148,6 +148,20 @@ export const projects = [
     url: '/demos/longyin-garden.html',
     image: '/media/screens/longyin-garden.webp',
     prompt: longyinGardenPrompt,
+  },
+  {
+    id: 'mapleKoiPond',
+    category: 'vibeCoding',
+    url: '/demos/maple-koi-pond.html',
+    image: '/media/screens/maple-koi-pond.webp',
+    prompt: mapleKoiPondPrompt,
+  },
+  {
+    id: 'shiokazeRamune',
+    category: 'vibeCoding',
+    url: '/demos/shiokaze-ramune.html',
+    image: '/media/screens/shiokaze-ramune.webp',
+    prompt: shiokazeRamunePrompt,
   },
 ];
 

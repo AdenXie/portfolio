@@ -209,6 +209,26 @@
       "imageAlt": "A low-poly planet against a deep blue sky, with a lake, a clock tower, houses along a path and a hot-air balloon overhead.",
       "requirements": "Requires a browser with WebGL support."
     },
+    "mapleKoiPond": {
+      "name": "Maple Koi Pond",
+      "desc": "Golden evening light falls across a Japanese garden. Nine koi swim among lotus leaves and the red bridge's reflection as maple leaves drift onto the pond.",
+      "highlights": [
+        "Swimming koi, swaying lotuses and ripples from falling leaves form a 12-second loop. Pause or scrub through it to look closer.",
+        "Orbit the pond to see the koi patterns through the water and reflections of the bridge and maple tree above."
+      ],
+      "imageAlt": "A Japanese pond in warm evening light, with nine koi, pink lotuses, a red bridge, a maple tree and a stone lantern.",
+      "requirements": "Requires a browser with WebGL 2 support."
+    },
+    "shiokazeRamune": {
+      "name": "Shiokaze Ramune Shop",
+      "desc": "A voxel soda shop in a Japanese town, with a red tiled roof and bottles beneath a green-and-white awning. A bench, planters and a vending machine sit on the stone base.",
+      "highlights": [
+        "Switch from day to dusk to see the shop lights come on and warm light settle across the roof and steps.",
+        "Click Open a bottle to watch the marble drop inside and bubbles rise from the neck."
+      ],
+      "imageAlt": "A voxel ramune shop on a stone base, with a red tiled roof, green-and-white awning, soda crates, a bench and a vending machine.",
+      "requirements": "Requires a browser with WebGL 2 support."
+    },
     "longyinGarden": {
       "name": "Hidden Dragon Court · Voxel Sky Garden",
       "desc": "A voxel Japanese garden on an island floating above a sea of clouds, with a five-storey pagoda, a torii gate, an arched bridge, a tea house, a dry rock garden and a koi pond. A dragon circles the island, and a waterfall spills off its edge into the clouds.",
