@@ -4,7 +4,6 @@ import en from './i18n/en.json';
 import { liveSources, site, writing } from './config/projects.js';
 import { parseJobs, parseEcon, parseBlogFeed, pickRepos, pickCommits, mergeCommits, githubApi } from './lib/live.js';
 import { liveFigures, liveStamp, postList, commitList, fetchedStamp } from './lib/render.js';
-import { initLiquidOptics } from './lib/liquid-glass.js';
 
 const t = document.documentElement.lang === 'en' ? en : zh;
 const $ = (s, root = document) => root.querySelector(s);
@@ -23,17 +22,18 @@ const syncScrolled = () => root.classList.toggle('scrolled', window.scrollY > 16
 window.addEventListener('scroll', syncScrolled, { passive: true });
 syncScrolled();
 
-// ---- directional SVG liquid motion blur optics ----
-const optics = initLiquidOptics();
-
 // ---- lazy-loaded Three.js Astra Astrolabe background (non-blocking) ----
+const getAstraScroll = () => {
+  const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+  const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+  const fold = Math.min(1, Math.max(0, window.scrollY / Math.max(window.innerHeight * 0.85, 360)));
+  return [progress, fold];
+};
+
 let astra = null;
 const loadAstra = () => import('./lib/astra-bg.js').then(({ initAstraBackground }) => {
   astra = initAstraBackground($('#astra-canvas'));
-  if (astra) {
-    const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-    astra.setScroll(Math.min(1, Math.max(0, window.scrollY / maxScroll)));
-  }
+  if (astra) astra.setScroll(...getAstraScroll());
 }).catch(e => console.info('[astra] fallback:', e.message));
 
 if ('requestIdleCallback' in window) requestIdleCallback(loadAstra, { timeout: 600 });
@@ -71,15 +71,15 @@ if ('IntersectionObserver' in window && !reducedMotion.matches) {
   requestAnimationFrame(revealPassed);
 }
 
-// ---- elastic liquid nav droplet scrollspy ----
+// ---- luminous sliding nav capsule (layoutId-style) + 250ms English text scramble ----
 const siteNav = $('.site-nav');
 if (siteNav) {
   const navLinks = $$('a[href^="#"]', siteNav);
   const targets = navLinks.map(a => ({ link: a, el: $(a.getAttribute('href')) })).filter(x => x.el);
   let activeLink = null;
-  let stretchTimer = 0;
+  let hoveredLink = null;
 
-  function placeDroplet(link, animateStretch = false) {
+  function placeDroplet(link) {
     if (!link) {
       siteNav.classList.remove('has-active');
       return;
@@ -87,90 +87,107 @@ if (siteNav) {
     siteNav.classList.add('has-active');
     siteNav.style.setProperty('--nav-x', `${link.offsetLeft}px`);
     siteNav.style.setProperty('--nav-w', `${link.offsetWidth}px`);
-    if (animateStretch && !reducedMotion.matches) {
-      siteNav.style.setProperty('--nav-stretch', '1.08');
-      clearTimeout(stretchTimer);
-      stretchTimer = setTimeout(() => siteNav.style.setProperty('--nav-stretch', '1'), 170);
-    }
   }
 
   function updateActiveNav() {
-    const marker = window.scrollY + 140;
-    let current = null;
+    const marker = window.scrollY + 150;
+    let current = targets[0]?.link || null;
     for (const item of targets) {
-      if (item.el.offsetTop <= marker) current = item.link;
+      const top = item.el.getBoundingClientRect().top + window.scrollY;
+      if (top <= marker) current = item.link;
     }
     if (current !== activeLink) {
       if (activeLink) activeLink.classList.remove('is-active');
       activeLink = current;
       if (activeLink) activeLink.classList.add('is-active');
-      placeDroplet(activeLink, true);
+      if (!hoveredLink) placeDroplet(activeLink);
     }
   }
 
   navLinks.forEach(a => {
-    a.addEventListener('pointerenter', () => placeDroplet(a, true));
+    a.addEventListener('pointerenter', () => {
+      hoveredLink = a;
+      placeDroplet(a);
+    });
+    a.addEventListener('click', () => {
+      if (activeLink) activeLink.classList.remove('is-active');
+      activeLink = a;
+      activeLink.classList.add('is-active');
+      placeDroplet(a);
+    });
   });
-  siteNav.addEventListener('pointerleave', () => placeDroplet(activeLink, false));
+  siteNav.addEventListener('pointerleave', () => {
+    hoveredLink = null;
+    placeDroplet(activeLink);
+  });
   window.addEventListener('scroll', updateActiveNav, { passive: true });
-  window.addEventListener('resize', () => placeDroplet(activeLink, false), { passive: true });
-  if (document.fonts?.ready) document.fonts.ready.then(() => placeDroplet(activeLink, false));
+  window.addEventListener('resize', () => placeDroplet(hoveredLink || activeLink), { passive: true });
   updateActiveNav();
+  requestAnimationFrame(() => siteNav.classList.add('is-ready'));
+  if (document.fonts?.ready) document.fonts.ready.then(() => placeDroplet(hoveredLink || activeLink));
 }
 
-// ---- directional liquid motion blur + Astra scroll progress (self-stopping rAF) ----
 if (!reducedMotion.matches) {
-  let lastY = window.scrollY;
-  let lastTime = performance.now();
-  let targetBlur = 0;
-  let currentBlur = 0;
-  let rafId = 0;
+  const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const LOWER = 'abcdefghijklmnopqrstuvwxyz0123456789/_-.';
 
-  function stepLiquidBlur() {
-    targetBlur *= 0.80;
-    currentBlur += (targetBlur - currentBlur) * 0.28;
-    if (currentBlur < 0.02 && targetBlur < 0.02) {
-      currentBlur = 0;
-      targetBlur = 0;
-      optics.setLiquidBlur(0);
-      root.style.setProperty('--scroll-stretch', '1');
-      rafId = 0;
-      return;
-    }
-    optics.setLiquidBlur(currentBlur);
-    root.style.setProperty('--scroll-stretch', (1 + currentBlur * 0.018).toFixed(4));
-    rafId = requestAnimationFrame(stepLiquidBlur);
+  function bindTextScramble(el) {
+    const original = el.textContent.trim();
+    if (!original || !/^[A-Za-z0-9\s.&/-]+$/.test(original) || !/[A-Za-z]/.test(original)) return;
+
+    let rafId = 0;
+    el.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'touch') return;
+      if (rafId) cancelAnimationFrame(rafId);
+
+      const width = Math.ceil(el.getBoundingClientRect().width);
+      el.style.minWidth = `${width}px`;
+
+      const duration = 250;
+      const start = performance.now();
+      let lastTick = 0;
+
+      const tick = now => {
+        const progress = Math.min(1, (now - start) / duration);
+        if (progress >= 1) {
+          el.textContent = original;
+          el.style.minWidth = '';
+          rafId = 0;
+          return;
+        }
+        if (now - lastTick >= 30) {
+          lastTick = now;
+          const resolved = Math.floor(progress * original.length);
+          let out = '';
+          for (let i = 0; i < original.length; i++) {
+            const ch = original[i];
+            if (i < resolved || ch === ' ') {
+              out += ch;
+            } else {
+              const pool = ch >= 'A' && ch <= 'Z' ? UPPER : LOWER;
+              out += pool[Math.floor(Math.random() * pool.length)];
+            }
+          }
+          el.textContent = out;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+
+      rafId = requestAnimationFrame(tick);
+    });
   }
 
-  window.addEventListener('scroll', () => {
-    const now = performance.now();
-    const y = window.scrollY;
-    const dy = Math.abs(y - lastY);
-    const dt = Math.max(now - lastTime, 8);
-    const velocity = dy / dt;
-    lastY = y;
-    lastTime = now;
-
-    const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-    const progress = Math.min(1, Math.max(0, y / maxScroll));
-    if (astra) astra.setScroll(progress);
-
-    if (velocity > 0.08) {
-      targetBlur = Math.min(1.0, Math.max(targetBlur, (velocity - 0.08) * 0.55));
-      if (!rafId) rafId = requestAnimationFrame(stepLiquidBlur);
-    }
-  }, { passive: true });
-} else {
-  window.addEventListener('scroll', () => {
-    if (!astra) return;
-    const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-    astra.setScroll(Math.min(1, Math.max(0, window.scrollY / maxScroll)));
-  }, { passive: true });
+  $$('.topbar-capsule .site-nav a, .topbar-capsule .tools .pill').forEach(bindTextScramble);
 }
 
-// ---- pointer Fresnel sheen & magnetic liquid buttons ----
+// ---- lightweight passive scroll sync for Astra 3D ring (zero scroll blur) ----
+window.addEventListener('scroll', () => {
+  if (astra) astra.setScroll(...getAstraScroll());
+}, { passive: true });
+
+// ---- unified Bento glass card cool-silver spotlight & magnetic buttons ----
 if (finePointer.matches && !reducedMotion.matches) {
-  for (const surface of $$('.card, .writing-grid')) {
+  for (const surface of $$('.glass-surface:not(.topbar-capsule)')) {
     let surfaceFrame = 0;
     let cx = 0;
     let cy = 0;

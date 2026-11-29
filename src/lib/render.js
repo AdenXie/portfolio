@@ -11,12 +11,19 @@ export function fmt(template, vars = {}, strong = false) {
 
 // Date-only strings ("2026-10-12") are calendar dates; timestamps are shown in Beijing time,
 // so the build-time HTML and the browser render agree.
-export function formatDate(value, lang) {
+export function formatDate(value) {
   if (!value) return '';
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
   const d = new Date(dateOnly ? `${value}T00:00:00Z` : value);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short', day: 'numeric', timeZone: dateOnly ? 'UTC' : 'Asia/Shanghai' }).format(d);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: dateOnly ? 'UTC' : 'Asia/Shanghai',
+  }).formatToParts(d);
+  const get = type => parts.find(p => p.type === type)?.value || '';
+  return `${get('year')}.${get('month')}.${get('day')}`;
 }
 
 const num = (n, lang) => new Intl.NumberFormat(lang).format(n);
@@ -52,7 +59,7 @@ export function liveStamp(kind, data, t) {
 
 export function postList(feed, t) {
   if (!feed?.posts?.length) return `<li class="empty">${esc(t.live.unavailable)}</li>`;
-  return feed.posts.slice(0, writingConfig.posts).map(p => `<li><a href="${esc(p.url)}"><span class="post-title">${esc(p.title)}</span><time datetime="${esc(p.date)}">${esc(formatDate(p.date, t.lang))}</time></a></li>`).join('');
+  return feed.posts.slice(0, writingConfig.posts).map(p => `<li><a href="${esc(p.url)}"><span class="post-title">${esc(p.title)}</span><span class="post-meta"><time datetime="${esc(p.date)}">${esc(formatDate(p.date, t.lang))}</time><span class="post-arrow" aria-hidden="true">${icon.arrow}</span></span></a></li>`).join('');
 }
 
 export function commitList(github, t) {
@@ -66,7 +73,7 @@ export const fetchedStamp = (d, t) => d?.fetchedAt ? fmt(t.live.fetched, { date:
 
 function metaBlock(p, text, t) {
   return `<div class="meta-block" aria-label="${esc(t.card.techLabel)}">
-    <p class="tech-line">${p.tech.map(x => esc(x)).join(' · ')}</p>
+    <ul class="tech-line">${p.tech.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <ul class="hl-list">${text.highlights.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
   </div>`;
 }
@@ -148,10 +155,10 @@ function skillVisual(p, text, t) {
         <div class="specimen-head">
           <span class="specimen-num">84</span>
           <span class="specimen-swatches">
-            <span style="--sw:#3B82F6"></span>
-            <span style="--sw:#020308"></span>
-            <span style="--sw:#93C5FD"></span>
-            <span style="--sw:#FFFFFF"></span>
+            <span style="--sw:#09090B"></span>
+            <span style="--sw:#111114"></span>
+            <span style="--sw:#E2B979"></span>
+            <span style="--sw:#FAFAFA"></span>
           </span>
         </div>
         <div class="specimen-meta">
@@ -344,16 +351,7 @@ export function renderPage(t, data, other) {
 </section>`;
   }).join('\n');
 
-  return `<svg id="optical-defs" class="optical-defs" aria-hidden="true">
-  <defs>
-    <filter id="liquid-motion-blur" x="-4%" y="-12%" width="108%" height="124%" color-interpolation-filters="sRGB">
-      <feGaussianBlur id="mb-gauss" in="SourceGraphic" stdDeviation="0 0" edgeMode="duplicate" result="blur"/>
-      <feTurbulence id="mb-turb" type="fractalNoise" baseFrequency="0.014 0.055" numOctaves="1" seed="5" result="noise"/>
-      <feDisplacementMap id="mb-disp" in="blur" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </defs>
-</svg>
-<div class="glass-backdrop" aria-hidden="true">
+  return `<div class="glass-backdrop" aria-hidden="true">
   <canvas id="astra-canvas" class="astra-canvas"></canvas>
 </div>
 <a class="skip" href="#main">${esc(t.nav.skip)}</a>
@@ -458,7 +456,8 @@ export function renderPage(t, data, other) {
     </div>
     <p class="sr-only" role="status" aria-live="polite" data-theater-status></p>
   </div>
-</div>`;
+</div>
+<div class="film-grain" aria-hidden="true"></div>`;
 }
 
 export function renderHead(t, other) {
@@ -468,7 +467,7 @@ export function renderHead(t, other) {
 <meta name="description" content="${esc(t.meta.description)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <link rel="canonical" href="${esc(url)}">
 <link rel="alternate" hreflang="zh-CN" href="${site.url}/">
 <link rel="alternate" hreflang="en" href="${site.url}/en/">
@@ -488,5 +487,5 @@ export function renderHead(t, other) {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#000000">`;
+<meta name="theme-color" content="#09090B">`;
 }
