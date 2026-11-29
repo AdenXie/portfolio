@@ -42,6 +42,7 @@ export default defineConfig(() => ({
   server: { proxy },
   preview: { proxy },
   build: {
+    cssTarget: ['chrome120', 'edge120', 'safari18', 'firefox120'],
     rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), en: resolve(import.meta.dirname, 'en/index.html') } },
   },
 }));

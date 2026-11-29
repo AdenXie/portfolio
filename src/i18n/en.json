@@ -8,16 +8,20 @@
   },
   "nav": {
     "skip": "Skip to main content",
+    "menuLabel": "Primary navigation",
+    "writing": "Writing",
+    "vibeCoding": "Vibe Coding",
+    "websites": "Websites",
+    "skills": "Skills",
+    "engineering": "Engineering",
     "otherLang": "中文",
-    "otherLangLabel": "Switch to Chinese",
-    "theme": "Toggle light and dark theme",
-    "themeToLight": "Switch to light theme",
-    "themeToDark": "Switch to dark theme"
+    "otherLangLabel": "Switch to Chinese"
   },
   "hero": {
     "name": "Aden Xie",
     "intro": "An economics student who enjoys building small projects.",
     "avatarAlt": "Aden Xie's avatar",
+    "explore": "Explore works",
     "github": "GitHub",
     "blog": "Blog",
     "email": "Email"
@@ -53,6 +57,10 @@
       "desc": "Latest posts from the blog.",
       "more": "All posts on the blog"
     },
+    "engineering": {
+      "title": "Engineering & Tools",
+      "desc": "Desktop utilities, system modules, and agent plugins."
+    },
     "activity": {
       "title": "Recently",
       "desc": "Latest commits to public GitHub repositories, without bot and data-only commits."
@@ -72,7 +80,15 @@
     "viewFull": "View the full poster",
     "posterAlt": "Example poster made from a photo of fish and chips and oysters",
     "package": "npm package",
-    "download": "Download"
+    "download": "Download",
+    "moreDetails": "Details",
+    "lessDetails": "Less",
+    "installDetails": "Install & details",
+    "downloadDetails": "Details & download"
+  },
+  "skills": {
+    "specimenLabel": "84 Design Systems",
+    "specimenSub": "DESIGN.md bilingual index & tokens"
   },
   "live": {
     "updated": "Updated {date}",
@@ -87,7 +103,11 @@
     "preview": "Preview",
     "copyPrompt": "Copy prompt",
     "promptPending": "Prompt pending",
-    "copyFailed": "Copy failed. Please try again"
+    "copyFailed": "Copy failed. Please try again",
+    "openFull": "Open full screen",
+    "close": "Close",
+    "loading": "Loading interactive scene...",
+    "modalTitle": "Interactive preview"
   },
   "projects": {
     "jobs": {
