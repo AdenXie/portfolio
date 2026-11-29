@@ -116,6 +116,7 @@ export const projects = [
   },
   {
     id: 'atollJelly',
+    model: 'Claude Fable 5.2',
     category: 'vibeCoding',
     url: '/demos/atoll-jelly.html',
     image: '/media/screens/atoll-jelly.webp',
@@ -123,6 +124,7 @@ export const projects = [
   },
   {
     id: 'bottledSea',
+    model: 'Claude Fable 5.2',
     category: 'vibeCoding',
     url: '/demos/bottled-sea.html',
     image: '/media/screens/bottled-sea.webp',
@@ -130,6 +132,7 @@ export const projects = [
   },
   {
     id: 'rainyNightStore',
+    model: 'Claude Fable 5.2',
     category: 'vibeCoding',
     url: '/demos/rainy-night-store.html',
     image: '/media/screens/rainy-night-store.webp',
@@ -137,6 +140,7 @@ export const projects = [
   },
   {
     id: 'pocketPlanet',
+    model: 'Claude Fable 5.2',
     category: 'vibeCoding',
     url: '/demos/pocket-planet.html',
     image: '/media/screens/pocket-planet.webp',
@@ -144,6 +148,7 @@ export const projects = [
   },
   {
     id: 'longyinGarden',
+    model: 'Claude Fable 5.2',
     category: 'vibeCoding',
     url: '/demos/longyin-garden.html',
     image: '/media/screens/longyin-garden.webp',
@@ -151,6 +156,7 @@ export const projects = [
   },
   {
     id: 'mapleKoiPond',
+    model: 'GPT 6.2 Sol',
     category: 'vibeCoding',
     url: '/demos/maple-koi-pond.html',
     image: '/media/screens/maple-koi-pond.webp',
@@ -158,6 +164,7 @@ export const projects = [
   },
   {
     id: 'shiokazeRamune',
+    model: 'GPT 6.2 Sol',
     category: 'vibeCoding',
     url: '/demos/shiokaze-ramune.html',
     image: '/media/screens/shiokaze-ramune.webp',
