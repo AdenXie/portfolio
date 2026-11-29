@@ -23,3 +23,6 @@ Third-party tools used at development time keep their own licenses:
 
 The rainy-night-store and pocket-planet demos bundle three.js r170.
 Its MIT license is included in public/demos/three-license.txt.
+
+The maple-koi-pond and shiokaze-ramune demos also bundle three.js r170.
+Each file includes the library's MIT license.
