@@ -1,14 +1,15 @@
-// Lightweight Three.js "Astra Astrolabe" 3D space background.
-// Strictly 4 draw calls, zero post-processing/Bloom, zero external textures,
-// GPU-driven Keplerian particles, and automatic pause during hidden tab or 3D demo modal.
+// Lightweight Three.js "Astra" 3D Particle Ring & Full-Screen Starfield Background.
+// Strictly 2 draw calls, zero screen-crossing wire lines, zero Bloom/post-processing,
+// procedural Radial Soft Particle CanvasTexture, astronomical #F4F4F5 + 15% #E2B979 / #A1A1AA + #3F3F46 / #71717A spectrum,
+// non-uniform micro-dust + sparse highlight fragments, 2 Cassini dark gaps with Keplerian velocity,
+// near-camera bokeh DOF, enlarged concentrated central cluster, and full-screen twinkling starfield.
 import {
   AdditiveBlending,
   BufferGeometry,
-  Color,
+  CanvasTexture,
   DoubleSide,
   Float32BufferAttribute,
   Group,
-  LineSegments,
   Mesh,
   PerspectiveCamera,
   Points,
@@ -17,36 +18,6 @@ import {
   ShaderMaterial,
   WebGLRenderer,
 } from 'three';
-
-const ASTROLABE_VERT = `
-attribute float aAngle;
-attribute float aAlpha;
-varying float vAngle;
-varying float vAlpha;
-void main() {
-  vAngle = aAngle;
-  vAlpha = aAlpha;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-
-const ASTROLABE_FRAG = `
-precision mediump float;
-varying float vAngle;
-varying float vAlpha;
-uniform float uTime;
-uniform vec3 uColorIce;
-uniform vec3 uColorWhite;
-
-void main() {
-  // Travelling coherent pulse along concentric rings & degree ticks
-  float pulseA = pow(0.5 + 0.5 * sin(vAngle * 1.0 - uTime * 0.55), 14.0);
-  float pulseB = pow(0.5 + 0.5 * sin(vAngle * 2.0 + uTime * 0.35), 18.0);
-  float glow = clamp(pulseA * 0.7 + pulseB * 0.45, 0.0, 1.0);
-
-  vec3 col = mix(uColorIce, uColorWhite, glow * 0.85);
-  float alpha = vAlpha * (0.68 + glow * 0.95);
-  gl_FragColor = vec4(col, alpha);
-}`;
 
 const DUST_BAND_VERT = `
 varying vec2 vPos;
@@ -59,205 +30,277 @@ const DUST_BAND_FRAG = `
 precision mediump float;
 varying vec2 vPos;
 uniform float uTime;
+uniform float uDim;
 
 void main() {
   float r = length(vPos);
   float angle = atan(vPos.y, vPos.x);
 
-  // Delicate concentric gravitational striations
-  float radialFade = smoothstep(2.9, 3.8, r) * (1.0 - smoothstep(5.6, 6.6, r));
-  float striation = 0.55 + 0.45 * sin(r * 16.0 - uTime * 0.18);
-  float azimuthal = 0.65 + 0.35 * sin(angle * 3.0 + r * 1.4 - uTime * 0.22);
+  // Smooth inner build-up and outer cool-mist fade to 0
+  float radialEnvelope = smoothstep(2.05, 2.75, r) * (1.0 - smoothstep(5.75, 7.55, r));
 
-  vec3 col = mix(vec3(0.11, 0.36, 0.86), vec3(0.58, 0.77, 0.99), striation);
-  float alpha = radialFade * striation * azimuthal * 0.18;
+  // Two Cassini-style low-density dark ring divisions
+  float gap1 = 1.0 - 0.88 * exp(-pow((r - 3.55) / 0.16, 2.0));
+  float gap2 = 1.0 - 0.92 * exp(-pow((r - 5.15) / 0.28, 2.0));
+
+  float wave = 0.65 + 0.35 * sin(r * 13.5 - uTime * 0.16);
+  float sweep = 0.72 + 0.28 * sin(angle * 2.0 + r * 1.15 - uTime * 0.18);
+
+  vec3 cInner = vec3(0.957, 0.957, 0.961); // #F4F4F5
+  vec3 cAmber = vec3(0.886, 0.725, 0.475); // #E2B979
+  vec3 cMid   = vec3(0.631, 0.631, 0.667); // #A1A1AA
+  vec3 cSlate = vec3(0.247, 0.247, 0.275); // #3F3F46
+  vec3 cMist  = vec3(0.443, 0.443, 0.478); // #71717A
+
+  vec3 coreCol = mix(cInner, cAmber, 0.15 * sweep);
+  vec3 midCol  = mix(cMid, cSlate, smoothstep(3.8, 5.8, r));
+  vec3 col = mix(coreCol, midCol, smoothstep(2.4, 4.1, r));
+  col = mix(col, cMist, smoothstep(5.5, 7.3, r));
+
+  float alpha = radialEnvelope * gap1 * gap2 * wave * sweep * 0.115 * uDim;
   gl_FragColor = vec4(col, alpha);
 }`;
 
-const STAR_VERT = `
+const PARTICLE_VERT = `
 attribute float aRadius;
 attribute float aAngle;
 attribute float aSpeed;
 attribute float aTilt;
 attribute float aSize;
-attribute float aKind; // 0 = cobalt, 1 = ice blue, 2 = pure white hero star
+attribute float aZone;   // 0 = cluster, 1 = ring, 2 = cosmos star, 3 = hero 4-pt star
+attribute float aAccent; // 1 = subtle champagne gold (#E2B979)
 attribute float aPhase;
 
 uniform float uTime;
 uniform float uPixelRatio;
 
-varying float vKind;
+varying float vRadius;
+varying float vZone;
+varying float vAccent;
 varying float vTwinkle;
 varying float vDepth;
+varying float vBokeh;
+varying float vShade;
 
 void main() {
   float theta = aAngle + uTime * aSpeed;
   float x = cos(theta) * aRadius;
   float z = sin(theta) * aRadius;
-  float y = aTilt + sin(theta * 2.0 + aPhase) * (0.14 * aRadius * 0.18);
+  float y = aTilt + sin(theta * 2.0 + aPhase) * (aZone < 1.5 ? 0.06 : 0.14 * aRadius * 0.14);
 
   vec4 mvPosition = modelViewMatrix * vec4(x, y, z, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 
   float dist = max(-mvPosition.z, 1.0);
-  vKind = aKind;
-  vTwinkle = 0.72 + 0.28 * sin(uTime * (1.1 + aSpeed * 4.0) + aPhase);
-  vDepth = clamp(dist / 18.0, 0.0, 1.0);
+  // Near-camera lens bokeh depth-of-field on cluster & ring particles
+  float nearBokeh = (aZone < 1.5) ? (1.0 - smoothstep(4.2, 8.8, dist)) : 0.0;
 
-  gl_PointSize = clamp((aSize * uPixelRatio * 22.0) / dist, 1.2, 26.0);
+  vRadius = aRadius;
+  vZone = aZone;
+  vAccent = aAccent;
+  vTwinkle = aZone > 1.5
+    ? (0.72 + 0.28 * sin(uTime * (1.1 + abs(aSpeed) * 4.5) + aPhase))
+    : (0.80 + 0.20 * sin(uTime * (0.9 + abs(aSpeed) * 5.0) + aPhase));
+  vDepth = clamp(dist / 18.0, 0.0, 1.0);
+  vBokeh = nearBokeh;
+  vShade = 0.35 + 0.65 * fract(sin(aPhase * 91.7) * 43758.5453);
+
+  float baseSize = (aSize * uPixelRatio * 23.0) / dist;
+  float dofScale = 1.0 + nearBokeh * 1.35;
+  gl_PointSize = clamp(baseSize * dofScale, 1.3, 32.0);
 }`;
 
-const STAR_FRAG = `
+const PARTICLE_FRAG = `
 precision mediump float;
-varying float vKind;
+uniform sampler2D uSprite;
+uniform float uDim;
+
+varying float vRadius;
+varying float vZone;
+varying float vAccent;
 varying float vTwinkle;
 varying float vDepth;
+varying float vBokeh;
+varying float vShade;
 
 void main() {
   vec2 uv = gl_PointCoord - 0.5;
   float d = length(uv);
   if (d > 0.5) discard;
 
-  // Soft analytical core + bokeh optical falloff
-  float core = exp(-d * d * 28.0);
-  float halo = exp(-d * d * 7.5) * 0.52;
+  // Radial Soft Particle texture with optical bokeh falloff near camera
+  float rawSprite = texture2D(uSprite, gl_PointCoord).a;
+  float softSprite = pow(rawSprite, 0.78);
+  float ringShape = mix(softSprite, smoothstep(0.5, 0.02, d) * 0.88, vBokeh * 0.72);
 
-  // Subtle 4-point optical diffraction spike for hero stars (aKind > 1.5)
+  // Analytical starlight core & delicate 4-point diffraction spikes for full-screen cosmos stars
+  float starCore = exp(-d * d * 28.0);
+  float starHalo = exp(-d * d * 7.6) * 0.46;
   float spike = 0.0;
-  if (vKind > 1.5) {
+  if (vZone > 2.5) {
     float ax = exp(-abs(uv.y) * 28.0) * exp(-abs(uv.x) * 6.5);
     float ay = exp(-abs(uv.x) * 28.0) * exp(-abs(uv.y) * 6.5);
-    spike = (ax + ay) * 0.55;
+    spike = (ax + ay) * 0.50;
   }
 
-  vec3 cCobalt = vec3(0.231, 0.510, 0.965); // #3B82F6
-  vec3 cIce    = vec3(0.576, 0.773, 0.992); // #93C5FD
-  vec3 cWhite  = vec3(0.965, 0.980, 1.000); // #F6FAFF
+  vec3 cCore     = vec3(0.957, 0.957, 0.961); // #F4F4F5
+  vec3 cWhite    = vec3(0.980, 0.980, 0.988); // #FAFAFC
+  vec3 cAmber    = vec3(0.886, 0.725, 0.475); // #E2B979
+  vec3 cPlatinum = vec3(0.631, 0.631, 0.667); // #A1A1AA
+  vec3 cSlate    = vec3(0.247, 0.247, 0.275); // #3F3F46
+  vec3 cMist     = vec3(0.443, 0.443, 0.478); // #71717A
 
-  vec3 col = mix(cCobalt, cIce, smoothstep(0.0, 1.0, vKind));
-  col = mix(col, cWhite, smoothstep(1.0, 2.0, vKind) + core * 0.65);
+  vec3 col;
+  float shapeMask;
+  float radialAlpha;
+  float dofOpacity = mix(1.0, 0.36, vBokeh);
 
-  float alpha = (core + halo + spike) * vTwinkle * mix(0.95, 0.45, vDepth);
+  if (vZone < 0.5) {
+    // Zone 0: Enlarged, gravitationally concentrated central cluster (#F4F4F5 + ~15% #E2B979)
+    col = mix(cCore, cAmber, vAccent * 0.86);
+    shapeMask = ringShape;
+    radialAlpha = mix(0.96, 0.68, smoothstep(0.15, 1.75, vRadius));
+  } else if (vZone < 1.5) {
+    // Zone 1: Cassini-gap Keplerian ring (#F4F4F5/#E2B979 inner -> #A1A1AA/#3F3F46 mid -> #71717A outer fade)
+    vec3 innerCol = mix(cCore, cAmber, vAccent * 0.88);
+    vec3 midCol = mix(cSlate, cPlatinum, vShade);
+    float tInnerMid = smoothstep(2.05, 3.65, vRadius);
+    float tMidOuter = smoothstep(5.55, 7.15, vRadius);
+    col = mix(innerCol, midCol, tInnerMid);
+    col = mix(col, cMist, tMidOuter);
+    shapeMask = ringShape;
+    radialAlpha = mix(0.92, 0.78, tInnerMid) * (1.0 - smoothstep(5.85, 7.58, vRadius));
+  } else if (vZone < 2.5) {
+    // Zone 2: Full-screen spherical cosmos stars
+    col = mix(mix(cPlatinum, cCore, vShade), cWhite, vShade * 0.55 + starCore * 0.45);
+    col = mix(col, cAmber, vAccent * 0.50);
+    shapeMask = mix(softSprite, starCore + starHalo, 0.45);
+    radialAlpha = mix(0.95, 0.48, vDepth);
+  } else {
+    // Zone 3: Sparse full-screen 4-point hero stars
+    vec3 heroTint = mix(cWhite, cAmber, vAccent * 0.55);
+    col = mix(heroTint, cWhite, starCore * 0.72);
+    shapeMask = mix(softSprite, starCore + starHalo, 0.45) + spike;
+    radialAlpha = mix(0.98, 0.55, vDepth);
+  }
+
+  float alpha = shapeMask * radialAlpha * vTwinkle * dofOpacity * uDim;
   gl_FragColor = vec4(col, alpha);
 }`;
 
-function buildAstrolabeGeometry() {
-  const positions = [];
-  const angles = [];
-  const alphas = [];
-
-  const pushSeg = (x1, y1, z1, x2, y2, z2, ang, a) => {
-    positions.push(x1, y1, z1, x2, y2, z2);
-    angles.push(ang, ang);
-    alphas.push(a, a);
-  };
-
-  // 3 concentric orbital rings with varying radii & subtle vertical offsets
-  const rings = [
-    { r: 3.25, y: 0.08, segs: 160, alpha: 0.34 },
-    { r: 4.75, y: 0.0, segs: 192, alpha: 0.42 },
-    { r: 6.35, y: -0.1, segs: 220, alpha: 0.26 },
-  ];
-
-  for (const ring of rings) {
-    for (let i = 0; i < ring.segs; i++) {
-      const a0 = (i / ring.segs) * Math.PI * 2;
-      const a1 = ((i + 1) / ring.segs) * Math.PI * 2;
-      pushSeg(
-        Math.cos(a0) * ring.r, ring.y, Math.sin(a0) * ring.r,
-        Math.cos(a1) * ring.r, ring.y, Math.sin(a1) * ring.r,
-        a0, ring.alpha,
-      );
-    }
+function createSoftParticleTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+    grad.addColorStop(0.24, 'rgba(255, 255, 255, 0.78)');
+    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.28)');
+    grad.addColorStop(0.82, 'rgba(255, 255, 255, 0.06)');
+    grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
   }
-
-  // Precision astronomical degree ticks (every 5 deg minor, every 30 deg major) on middle ring
-  const tickR = 4.75;
-  for (let deg = 0; deg < 360; deg += 5) {
-    const rad = (deg * Math.PI) / 180;
-    const isMajor = deg % 30 === 0;
-    const len = isMajor ? 0.34 : 0.13;
-    const r0 = tickR - len * 0.5;
-    const r1 = tickR + len * 0.5;
-    pushSeg(
-      Math.cos(rad) * r0, 0, Math.sin(rad) * r0,
-      Math.cos(rad) * r1, 0, Math.sin(rad) * r1,
-      rad, isMajor ? 0.58 : 0.26,
-    );
-  }
-
-  // Tilted meridian arcs spanning the outer ring
-  const meridianAngles = [0.25, 1.35, 2.45];
-  for (const tiltY of meridianAngles) {
-    const r = 5.45;
-    const segs = 96;
-    const cosY = Math.cos(tiltY);
-    const sinY = Math.sin(tiltY);
-    for (let i = 0; i < segs; i++) {
-      const a0 = (i / segs) * Math.PI - Math.PI * 0.5;
-      const a1 = ((i + 1) / segs) * Math.PI - Math.PI * 0.5;
-      const lx0 = Math.cos(a0) * r;
-      const ly0 = Math.sin(a0) * r * 0.42;
-      const lx1 = Math.cos(a1) * r;
-      const ly1 = Math.sin(a1) * r * 0.42;
-      pushSeg(
-        lx0 * cosY, ly0, lx0 * sinY,
-        lx1 * cosY, ly1, lx1 * sinY,
-        a0, 0.18,
-      );
-    }
-  }
-
-  const geo = new BufferGeometry();
-  geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geo.setAttribute('aAngle', new Float32BufferAttribute(angles, 1));
-  geo.setAttribute('aAlpha', new Float32BufferAttribute(alphas, 1));
-  return geo;
+  const texture = new CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
 }
 
-function buildStarfieldGeometry(count) {
+function buildRingSystemGeometry(count) {
   const positions = new Float32Array(count * 3);
   const radius = new Float32Array(count);
   const angle = new Float32Array(count);
   const speed = new Float32Array(count);
   const tilt = new Float32Array(count);
   const size = new Float32Array(count);
-  const kind = new Float32Array(count);
+  const zone = new Float32Array(count);
+  const accent = new Float32Array(count);
   const phase = new Float32Array(count);
 
-  // Deterministic PRNG for consistent cosmic composition across loads
   let seed = 42197;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
 
+  // Sample planetary ring radius with 2 realistic Cassini-style low-density dark gaps
+  const sampleRingRadius = () => {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const candidate = 2.05 + Math.pow(rand(), 0.92) * 5.5;
+      const dGap1 = Math.abs(candidate - 3.55);
+      const dGap2 = Math.abs(candidate - 5.15);
+      let keepProb = 1.0;
+      if (dGap1 < 0.15) keepProb *= 0.08;
+      if (dGap2 < 0.28) keepProb *= 0.06;
+      keepProb *= 0.68 + 0.32 * Math.sin(candidate * 13.5);
+      if (rand() < keepProb) return candidate;
+    }
+    return 2.25 + rand() * 1.1;
+  };
+
   for (let i = 0; i < count; i++) {
-    const bandRoll = rand();
-    // 55% concentrated in astrolabe orbital plane, 45% deep spherical cosmos
-    const inBand = bandRoll < 0.55;
-    const r = inBand ? 2.2 + Math.pow(rand(), 0.8) * 7.8 : 4.0 + rand() * 14.0;
+    const roll = rand();
+    let r;
+    let y;
+    let zKind;
+    let s;
+    let acc = 0.0;
+    let omega;
     const a = rand() * Math.PI * 2;
-    const y = inBand ? (rand() - 0.5) * 1.15 : (rand() - 0.5) * 10.5;
+
+    if (roll < 0.17) {
+      // Zone 0 (17%): Enlarged, gravitationally concentrated central star cluster (#F4F4F5 + ~15% #E2B979)
+      zKind = 0.0;
+      r = 0.08 + Math.pow(rand(), 1.15) * 1.67;
+      y = (rand() - 0.5) * 0.72 * Math.sqrt(Math.max(0.06, 1.0 - (r / 1.82) ** 2));
+      const cRoll = rand();
+      s = cRoll > 0.90 ? 1.55 + rand() * 0.75 : 0.52 + rand() * 0.98;
+      acc = rand() < 0.15 ? 1.0 : 0.0;
+      omega = (0.075 / Math.pow(Math.max(r, 0.9), 1.5)) * (0.88 + rand() * 0.24);
+    } else if (roll < 0.64) {
+      // Zone 1 (47%): Non-uniform micro-dust + sparse highlight fragments in Cassini-gap Keplerian ring
+      zKind = 1.0;
+      r = sampleRingRadius();
+      const ringThickness = r > 5.8 ? 0.26 : 0.12;
+      y = (rand() - 0.5) * ringThickness;
+      const dRoll = rand();
+      if (dRoll > 0.94) {
+        s = 2.0 + rand() * 1.1;
+      } else if (dRoll > 0.78) {
+        s = 1.15 + rand() * 0.70;
+      } else {
+        s = 0.45 + rand() * 0.65;
+      }
+      acc = r < 3.85 && rand() < 0.15 ? 1.0 : 0.0;
+      omega = (0.145 / Math.pow(Math.max(r, 0.9), 1.5)) * (0.88 + rand() * 0.24);
+    } else if (roll < 0.97) {
+      // Zone 2 (33%): Full-screen spherical cosmos twinkling stars across all 4 corners
+      zKind = 2.0;
+      r = 3.8 + rand() * 14.2;
+      y = (rand() - 0.5) * 14.8;
+      s = 0.70 + rand() * 1.30;
+      acc = rand() < 0.10 ? 1.0 : 0.0;
+      omega = (0.042 / Math.sqrt(Math.max(r, 1.2))) * (0.7 + rand() * 0.6);
+    } else {
+      // Zone 3 (3%): Sparse full-screen 4-point diffraction hero stars
+      zKind = 3.0;
+      r = 4.2 + rand() * 12.3;
+      y = (rand() - 0.5) * 13.6;
+      s = 2.3 + rand() * 1.5;
+      acc = rand() < 0.15 ? 1.0 : 0.0;
+      omega = (0.036 / Math.sqrt(Math.max(r, 1.2))) * (0.7 + rand() * 0.6);
+    }
 
     radius[i] = r;
     angle[i] = a;
-    // Keplerian-like differential angular speed (slower further out)
-    speed[i] = (0.045 / Math.sqrt(Math.max(r, 1.2))) * (0.7 + rand() * 0.6);
+    speed[i] = omega;
     tilt[i] = y;
+    size[i] = s;
+    zone[i] = zKind;
+    accent[i] = acc;
     phase[i] = rand() * Math.PI * 2;
-
-    const starRoll = rand();
-    if (starRoll > 0.94) {
-      kind[i] = 2.0; // Hero white star with subtle optical diffraction spikes
-      size[i] = 2.4 + rand() * 2.2;
-    } else if (starRoll > 0.45) {
-      kind[i] = 1.0; // Ice blue
-      size[i] = 0.9 + rand() * 1.5;
-    } else {
-      kind[i] = 0.0; // Deep cobalt dust
-      size[i] = 0.7 + rand() * 1.2;
-    }
 
     positions[i * 3] = Math.cos(a) * r;
     positions[i * 3 + 1] = y;
@@ -271,7 +314,8 @@ function buildStarfieldGeometry(count) {
   geo.setAttribute('aSpeed', new Float32BufferAttribute(speed, 1));
   geo.setAttribute('aTilt', new Float32BufferAttribute(tilt, 1));
   geo.setAttribute('aSize', new Float32BufferAttribute(size, 1));
-  geo.setAttribute('aKind', new Float32BufferAttribute(kind, 1));
+  geo.setAttribute('aZone', new Float32BufferAttribute(zone, 1));
+  geo.setAttribute('aAccent', new Float32BufferAttribute(accent, 1));
   geo.setAttribute('aPhase', new Float32BufferAttribute(phase, 1));
   return geo;
 }
@@ -295,63 +339,53 @@ export function initAstraBackground(canvas) {
 
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(dpr);
-  renderer.setClearColor(0x000000, 1);
+  renderer.setClearColor(0x09090b, 1);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(46, window.innerWidth / Math.max(window.innerHeight, 1), 0.1, 60);
   camera.position.set(0, 0.65, 10.2);
 
-  // Astrolabe anchor group biased slightly right-and-up to keep reading center calm
+  // Biased right-and-up so Hero typography stays calm and readable
   const astraGroup = new Group();
-  astraGroup.position.set(1.45, 0.2, -1.4);
+  astraGroup.position.set(1.38, 0.18, -1.35);
   astraGroup.rotation.set(0.46, -0.25, -0.34);
   scene.add(astraGroup);
 
-  // Draw Call 2: Precision astronomical rings + ticks + meridian arcs (1 merged LineSegments)
-  const astrolabeMat = new ShaderMaterial({
-    vertexShader: ASTROLABE_VERT,
-    fragmentShader: ASTROLABE_FRAG,
-    uniforms: {
-      uTime: { value: 0 },
-      uColorIce: { value: new Color(0x60a5fa) },
-      uColorWhite: { value: new Color(0xf8fbff) },
-    },
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  });
-  const astrolabeLines = new LineSegments(buildAstrolabeGeometry(), astrolabeMat);
-  astraGroup.add(astrolabeLines);
-
-  // Draw Call 3: Equatorial gravitational dust ring
+  // Draw Call 1: Silky equatorial dust veil with dark Cassini divisions
   const dustMat = new ShaderMaterial({
     vertexShader: DUST_BAND_VERT,
     fragmentShader: DUST_BAND_FRAG,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: {
+      uTime: { value: 0 },
+      uDim: { value: 1 },
+    },
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
     blending: AdditiveBlending,
   });
-  const dustMesh = new Mesh(new RingGeometry(2.9, 6.6, 96, 1), dustMat);
+  const dustMesh = new Mesh(new RingGeometry(2.0, 7.6, 112, 1), dustMat);
   dustMesh.rotation.x = Math.PI * 0.5;
   astraGroup.add(dustMesh);
 
-  // Draw Call 4: GPU-driven spectral starfield
+  // Draw Call 2: Unified 4-zone GPU particle system + Radial Soft Particle CanvasTexture
+  const spriteTexture = createSoftParticleTexture();
   const isMobile = window.innerWidth < 768;
-  const starCount = isMobile ? 1200 : 3200;
+  const starCount = isMobile ? 2400 : 5600;
   const starMat = new ShaderMaterial({
-    vertexShader: STAR_VERT,
-    fragmentShader: STAR_FRAG,
+    vertexShader: PARTICLE_VERT,
+    fragmentShader: PARTICLE_FRAG,
     uniforms: {
       uTime: { value: 0 },
       uPixelRatio: { value: dpr },
+      uDim: { value: 1 },
+      uSprite: { value: spriteTexture },
     },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
   });
-  const stars = new Points(buildStarfieldGeometry(starCount), starMat);
+  const stars = new Points(buildRingSystemGeometry(starCount), starMat);
   astraGroup.add(stars);
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -360,10 +394,14 @@ export function initAstraBackground(canvas) {
   let destroyed = false;
   let targetScroll = 0;
   let curScroll = 0;
+  let targetFold = 0;
+  let curFold = 0;
   let targetMx = 0;
   let targetMy = 0;
   let curMx = 0;
   let curMy = 0;
+  let lastScaleStr = '';
+  let lastDimStr = '';
   const startTime = performance.now();
 
   function resize() {
@@ -381,23 +419,38 @@ export function initAstraBackground(canvas) {
     if (destroyed) return;
     const t = (now - startTime) * 0.001;
 
-    curScroll += (targetScroll - curScroll) * 0.07;
-    curMx += (targetMx - curMx) * 0.05;
-    curMy += (targetMy - curMy) * 0.05;
+    curScroll += (targetScroll - curScroll) * 0.14;
+    curFold += (targetFold - curFold) * 0.14;
+    curMx += (targetMx - curMx) * 0.045;
+    curMy += (targetMy - curMy) * 0.045;
 
-    astrolabeMat.uniforms.uTime.value = t;
+    const ringScale = 1.0 - curFold * 0.16;
+    const dimFactor = 1.0 - curFold * 0.22; // ~22% dimmer below hero fold
+
     dustMat.uniforms.uTime.value = t;
+    dustMat.uniforms.uDim.value = dimFactor;
     starMat.uniforms.uTime.value = t;
+    starMat.uniforms.uDim.value = dimFactor;
 
-    // Gentle orbital precession + scroll-linked camera dolly & pitch
-    astrolabeLines.rotation.y = t * 0.025;
-    astraGroup.rotation.x = 0.46 + curScroll * 0.34 + curMy * 0.06;
-    astraGroup.rotation.y = -0.25 - curScroll * 0.42 + curMx * 0.08;
+    astraGroup.scale.setScalar(ringScale);
+    astraGroup.rotation.x = 0.46 + curScroll * 0.28 + curMy * 0.035;
+    astraGroup.rotation.y = -0.25 - curScroll * 0.34 + curMx * 0.045;
 
-    camera.position.x = curMx * 0.38;
-    camera.position.y = 0.65 - curScroll * 0.85 - curMy * 0.25;
-    camera.position.z = 10.2 - curScroll * 1.95;
-    camera.lookAt(0.45, -curScroll * 0.45, -1.2);
+    camera.position.x = curMx * 0.22;
+    camera.position.y = 0.65 - curScroll * 0.68 - curMy * 0.14;
+    camera.position.z = 10.2 - curScroll * 1.35;
+    camera.lookAt(0.45, -curScroll * 0.36, -1.2);
+
+    const sStr = ringScale.toFixed(2);
+    const dStr = dimFactor.toFixed(2);
+    if (sStr !== lastScaleStr) {
+      lastScaleStr = sStr;
+      canvas.dataset.scale = sStr;
+    }
+    if (dStr !== lastDimStr) {
+      lastDimStr = dStr;
+      canvas.dataset.dim = dStr;
+    }
 
     renderer.render(scene, camera);
   }
@@ -435,10 +488,12 @@ export function initAstraBackground(canvas) {
   if (!reduced.matches) rafId = requestAnimationFrame(loop);
 
   return {
-    setScroll(progress) {
+    setScroll(progress, fold = 0) {
       targetScroll = progress;
+      targetFold = fold;
       if (reduced.matches) {
         curScroll = progress;
+        curFold = fold;
         renderFrame(performance.now());
       }
     },
@@ -461,6 +516,7 @@ export function initAstraBackground(canvas) {
       window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVis);
+      spriteTexture.dispose();
       renderer.dispose();
     },
   };
