@@ -1,7 +1,7 @@
 Copyright 2026 AdenXie
 
-This project's source code is licensed under the GNU Affero General Public
-License, version 3 only (AGPL-3.0-only). See the LICENSE file.
+This project's source code is licensed under the MIT + NO CLAUDE License
+(MITNC-1.0 / LicenseRef-MITNC-1.0). See the LICENSE file.
 
 Not covered by that license (all rights reserved):
 - the personal introduction text in src/i18n/ (hero.intro and hero.name);

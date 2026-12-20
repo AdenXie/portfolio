@@ -37,4 +37,4 @@ npm run media                # 头像、示例海报、分享图 og.png 和图�
 
 ## 许可
 
-代码以 [AGPL-3.0-only](LICENSE) 许可开源。个人介绍文字、头像、截图和示例海报不在许可范围内，详见 [NOTICE](NOTICE)。
+代码以 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE License）许可发布。个人介绍文字、头像、截图和示例海报不在许可范围内，详见 [NOTICE](NOTICE)。

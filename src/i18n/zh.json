@@ -270,7 +270,7 @@
     "viewAll": "在 GitHub 上查看"
   },
   "footer": {
-    "license": "代码以 AGPL-3.0-only 许可开源；个人介绍文字、头像、截图和示例海报不在许可范围内。",
+    "license": "代码以 MITNC-1.0（MIT + NO CLAUDE）许可发布；个人介绍文字、头像、截图和示例海报不在许可范围内。",
     "sourceCode": "本站源码",
     "dataNote": "数字和文章列表在打开页面时读取；读取失败时显示构建时保存的快照。"
   }

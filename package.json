@@ -2,7 +2,7 @@
   "name": "portfolio",
   "private": true,
   "type": "module",
-  "license": "AGPL-3.0-only",
+  "license": "LicenseRef-MITNC-1.0",
   "scripts": {
     "dev": "vite",
     "prebuild": "node scripts/fetch-live.mjs",

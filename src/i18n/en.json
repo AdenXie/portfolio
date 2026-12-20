@@ -270,7 +270,7 @@
     "viewAll": "View on GitHub"
   },
   "footer": {
-    "license": "Code is licensed under AGPL-3.0-only. The personal introduction, avatar, screenshots and example poster are not covered by the licence.",
+    "license": "Code is licensed under MITNC-1.0 (MIT + NO CLAUDE). The personal introduction, avatar, screenshots and example poster are not covered by the licence.",
     "sourceCode": "Source of this site",
     "dataNote": "Figures and posts are read when you open the page; if that fails, the snapshot saved at build time is shown."
   }
